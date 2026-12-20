@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>슬레이트 스톱워치</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0d0d;--panel:#171717;--line:#2a2a2a;--ink:#f4f3ee;--mute:#9b9a93;--accent:#ff4a3a;--ok:#ffd23f;
+  --sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#222;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){background:#2c2c2c}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px clamp(16px,3vw,32px);
+  background:repeating-linear-gradient(-55deg,#f4f3ee 0 34px,#0d0d0d 34px 68px);}
+header h1{margin:0;font-size:clamp(18px,2.4vw,24px);line-height:1.1;background:var(--bg);padding:8px 14px;border-radius:8px}
+#mic{background:var(--bg);padding:8px 14px;border-radius:999px;font-size:15px;display:flex;align-items:center;gap:8px}
+#mic::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mute)}
+body[data-mic=on] #mic::before{background:var(--accent);box-shadow:0 0 0 4px #ff4a3a33}
+body[data-mic=fail] #mic{color:var(--ok)}
+body[data-mic=fail] #mic::before{background:var(--ok)}
+
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2vw,28px);padding:clamp(16px,3vw,32px);max-width:1500px;width:100%;margin:0 auto}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}}
+
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,22px);text-align:center;border-radius:18px;padding:clamp(18px,3vw,36px) 12px}
+#target-show{font-size:clamp(20px,3vw,34px);color:var(--mute);font-weight:600}
+#target-show b{color:var(--ink)}
+#time{font-size:clamp(88px,17vw,250px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+body[data-phase=running] #time{color:var(--ink)}
+body[data-phase=stopped] #time{color:var(--ok)}
+#diff{font-size:clamp(40px,7vw,96px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+#diff.zero{color:var(--ok)}
+.controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.controls button{min-height:56px;min-width:110px;font-size:20px}
+#start{background:var(--accent);border-color:var(--accent);color:#fff}
+#start:hover:not(:disabled){background:#ff6355}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.flash{animation:flash .45s ease-out}
+@keyframes flash{from{background:#ffd23f55}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+
+aside{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{margin:0 0 12px;font-size:17px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.switch{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.switch input{width:22px;height:22px;accent-color:var(--accent)}
+#target{width:110px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0f0f0f;font-size:18px;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);font-weight:700}
+.seg label:has(input:focus-visible){outline:3px solid var(--ok);outline-offset:-3px}
+.seg label:has(input:disabled),#target:disabled,.switch:has(input:disabled){opacity:.45;cursor:default}
+.sens{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;color:var(--mute);font-size:14px}
+#sens{width:100%;accent-color:var(--accent);height:28px}
+#meter{position:relative;height:14px;border-radius:7px;background:#0f0f0f;border:1px solid var(--line);overflow:hidden;margin-top:12px}
+#meter-bar{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#4a4a46,#f4f3ee)}
+#meter-thr{position:absolute;top:0;bottom:0;width:3px;background:var(--accent);left:60%}
+.meter-note{color:var(--mute);font-size:13px;margin:6px 0 0}
+
+#best{margin:0 0 10px;font-weight:700;color:var(--ok)}
+.scroll{max-height:42vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:start;color:var(--mute);font-weight:500;font-size:13px;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:6px;border-bottom:1px solid var(--line)}
+th,td,button,.m{white-space:nowrap;word-break:keep-all}
+body{word-break:keep-all}
+td.d{font-weight:700}
+.m{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-inline-start:6px}
+.del{min-height:36px;padding:0 10px;font-size:13px;font-weight:500;background:transparent}
+.empty{color:var(--mute);font-size:14px;margin:6px 0 0}
+#clear{margin-top:12px;width:100%;background:transparent}
+#clear.armed{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body data-phase="idle" data-mic="off">
+<header>
+  <h1>슬레이트 스톱워치</h1>
+  <div id="mic" role="status">마이크 꺼짐 — 시작하면 켜져요</div>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div id="target-show"></div>
+    <div id="time" aria-live="off">00.00</div>
+    <div id="diff" hidden></div>
+    <div class="controls">
+      <button id="start">시작</button>
+      <button id="stop" disabled>정지</button>
+      <button id="reset" disabled>리셋</button>
+      <button id="full">전체 화면</button>
+    </div>
+    <p class="hint">스페이스바: 시작 → 정지 → 리셋</p>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>게임 설정</h2>
+      <label class="switch"><input type="checkbox" id="target-on"> 목표 시간</label>
+      <div class="row">
+        <input type="number" id="target" step="0.01" min="0.01" max="600" inputmode="decimal" aria-label="목표 시간(초)"> 초
+        <button id="random">랜덤</button>
+        <div class="seg" role="radiogroup" aria-label="랜덤 방식">
+          <label><input type="radio" name="mode" value="int">정수</label>
+          <label><input type="radio" name="mode" value="dec">소수</label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:18px;display:block">
+        <div class="sens"><span>둔감</span><input type="range" id="sens" min="0" max="1" step="0.05" aria-label="감지 민감도"><span>민감</span></div>
+        <div id="meter" aria-hidden="true"><div id="meter-bar"></div><div id="meter-thr"></div></div>
+        <p class="meter-note">빨간 선을 넘는 "딱" 소리에 멈춰요.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>기록</h2>
+      <p id="best" hidden></p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>번호</th><th>기록</th><th>목표</th><th>차이</th><th></th></tr></thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty">아직 기록이 없어요.</p>
+      <button id="clear">전체 지우기</button>
+    </div>
+  </aside>
+</main>
+<!-- @scripts -->
+</body>
+</html>

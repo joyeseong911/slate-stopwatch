@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>슬레이트 스톱워치</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0d0d;--panel:#171717;--line:#2a2a2a;--ink:#f4f3ee;--mute:#9b9a93;--accent:#ff4a3a;--ok:#ffd23f;
+  --sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#222;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){background:#2c2c2c}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px clamp(16px,3vw,32px);
+  background:repeating-linear-gradient(-55deg,#f4f3ee 0 34px,#0d0d0d 34px 68px);}
+header h1{margin:0;font-size:clamp(18px,2.4vw,24px);line-height:1.1;background:var(--bg);padding:8px 14px;border-radius:8px}
+#mic{background:var(--bg);padding:8px 14px;border-radius:999px;font-size:15px;display:flex;align-items:center;gap:8px}
+#mic::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mute)}
+body[data-mic=on] #mic::before{background:var(--accent);box-shadow:0 0 0 4px #ff4a3a33}
+body[data-mic=fail] #mic{color:var(--ok)}
+body[data-mic=fail] #mic::before{background:var(--ok)}
+
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2vw,28px);padding:clamp(16px,3vw,32px);max-width:1500px;width:100%;margin:0 auto}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr)}}
+
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,22px);text-align:center;border-radius:18px;padding:clamp(18px,3vw,36px) 12px}
+#target-show{font-size:clamp(20px,3vw,34px);color:var(--mute);font-weight:600}
+#target-show b{color:var(--ink)}
+#time{font-size:clamp(88px,17vw,250px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+body[data-phase=running] #time{color:var(--ink)}
+body[data-phase=stopped] #time{color:var(--ok)}
+#diff{font-size:clamp(40px,7vw,96px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+#diff.zero{color:var(--ok)}
+.controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.controls button{min-height:56px;min-width:110px;font-size:20px}
+#start{background:var(--accent);border-color:var(--accent);color:#fff}
+#start:hover:not(:disabled){background:#ff6355}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.flash{animation:flash .45s ease-out}
+@keyframes flash{from{background:#ffd23f55}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+
+aside{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{margin:0 0 12px;font-size:17px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.switch{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.switch input{width:22px;height:22px;accent-color:var(--accent)}
+#target{width:110px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0f0f0f;font-size:18px;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);font-weight:700}
+.seg label:has(input:focus-visible){outline:3px solid var(--ok);outline-offset:-3px}
+.seg label:has(input:disabled),#target:disabled,.switch:has(input:disabled){opacity:.45;cursor:default}
+.sens{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;color:var(--mute);font-size:14px}
+#sens{width:100%;accent-color:var(--accent);height:28px}
+#meter{position:relative;height:14px;border-radius:7px;background:#0f0f0f;border:1px solid var(--line);overflow:hidden;margin-top:12px}
+#meter-bar{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#4a4a46,#f4f3ee)}
+#meter-thr{position:absolute;top:0;bottom:0;width:3px;background:var(--accent);left:60%}
+.meter-note{color:var(--mute);font-size:13px;margin:6px 0 0}
+
+#best{margin:0 0 10px;font-weight:700;color:var(--ok)}
+.scroll{max-height:42vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:start;color:var(--mute);font-weight:500;font-size:13px;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:6px;border-bottom:1px solid var(--line)}
+th,td,button,.m{white-space:nowrap;word-break:keep-all}
+body{word-break:keep-all}
+td.d{font-weight:700}
+.m{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-inline-start:6px}
+.del{min-height:36px;padding:0 10px;font-size:13px;font-weight:500;background:transparent}
+.empty{color:var(--mute);font-size:14px;margin:6px 0 0}
+#clear{margin-top:12px;width:100%;background:transparent}
+#clear.armed{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body data-phase="idle" data-mic="off">
+<header>
+  <h1>슬레이트 스톱워치</h1>
+  <div id="mic" role="status">마이크 꺼짐 — 시작하면 켜져요</div>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div id="target-show"></div>
+    <div id="time" aria-live="off">00.00</div>
+    <div id="diff" hidden></div>
+    <div class="controls">
+      <button id="start">시작</button>
+      <button id="stop" disabled>정지</button>
+      <button id="reset" disabled>리셋</button>
+      <button id="full">전체 화면</button>
+    </div>
+    <p class="hint">스페이스바: 시작 → 정지 → 리셋</p>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>게임 설정</h2>
+      <label class="switch"><input type="checkbox" id="target-on"> 목표 시간</label>
+      <div class="row">
+        <input type="number" id="target" step="0.01" min="0.01" max="600" inputmode="decimal" aria-label="목표 시간(초)"> 초
+        <button id="random">랜덤</button>
+        <div class="seg" role="radiogroup" aria-label="랜덤 방식">
+          <label><input type="radio" name="mode" value="int">정수</label>
+          <label><input type="radio" name="mode" value="dec">소수</label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:18px;display:block">
+        <div class="sens"><span>둔감</span><input type="range" id="sens" min="0" max="1" step="0.05" aria-label="감지 민감도"><span>민감</span></div>
+        <div id="meter" aria-hidden="true"><div id="meter-bar"></div><div id="meter-thr"></div></div>
+        <p class="meter-note">빨간 선을 넘는 "딱" 소리에 멈춰요.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>기록</h2>
+      <p id="best" hidden></p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>번호</th><th>기록</th><th>목표</th><th>차이</th><th></th></tr></thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty">아직 기록이 없어요.</p>
+      <button id="clear">전체 지우기</button>
+    </div>
+  </aside>
+</main>
+<script>
+// 순수 로직: 시간 형식, 목표 시간, 기록, 저장. 화면·소리와 무관.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SlateCore = factory();
+})(globalThis, function () {
+  const KEY = 'slate-stopwatch:v1';
+  const MINUS = '\u2212';
+
+  const pad2 = n => String(n).padStart(2, '0');
+
+  // 초 → 1/100초 정수(버림). 1e-6은 10.23*100 = 1022.999… 같은 오차 보정.
+  function toCs(seconds) {
+    return Math.max(0, Math.floor(seconds * 100 + 1e-6));
+  }
+
+  function formatTime(cs) {
+    const s = Math.floor(cs / 100), c = cs % 100;
+    if (s < 60) return pad2(s) + '.' + pad2(c);
+    return Math.floor(s / 60) + ':' + pad2(s % 60) + '.' + pad2(c);
+  }
+
+  function diffText(diffCs) {
+    const a = Math.abs(diffCs);
+    const body = Math.floor(a / 100) + '.' + pad2(a % 100);
+    if (diffCs === 0) return '\u00b1' + body;
+    return (diffCs > 0 ? '+' : MINUS) + body;
+  }
+
+  function randomTargetCs(mode, rand = Math.random) {
+    if (mode === 'dec') return 100 + Math.floor(rand() * 2901);
+    return 100 * (1 + Math.floor(rand() * 30));
+  }
+
+  function bestRecord(records) {
+    let best = null;
+    for (const r of records) {
+      if (r.targetCs == null) continue;
+      const d = Math.abs(r.cs - r.targetCs);
+      const bd = best && Math.abs(best.cs - best.targetCs);
+      if (!best || d < bd || (d === bd && r.n < best.n)) best = r;
+    }
+    return best;
+  }
+
+  function defaultState() {
+    return {
+      records: [],
+      nextN: 1,
+      settings: { targetOn: true, targetCs: 1000, randomMode: 'int', sensitivity: 0.5 },
+    };
+  }
+
+  function addRecord(state, { cs, targetCs, method, at }) {
+    const rec = { n: state.nextN, cs, targetCs, method, at };
+    return { ...state, records: [rec, ...state.records], nextN: state.nextN + 1 };
+  }
+
+  function removeRecord(state, n) {
+    return { ...state, records: state.records.filter(r => r.n !== n) };
+  }
+
+  function clearRecords(state) {
+    return { ...state, records: [], nextN: 1 };
+  }
+
+  function loadState(storage) {
+    const d = defaultState();
+    let raw;
+    try { raw = JSON.parse(storage.getItem(KEY)); } catch { return d; }
+    if (!raw || typeof raw !== 'object') return d;
+    const records = Array.isArray(raw.records)
+      ? raw.records.filter(r => r && Number.isInteger(r.n) && Number.isFinite(r.cs))
+      : [];
+    const maxN = records.reduce((m, r) => Math.max(m, r.n), 0);
+    const nextN = Number.isInteger(raw.nextN) && raw.nextN > maxN ? raw.nextN : maxN + 1;
+    return { records, nextN, settings: { ...d.settings, ...(raw.settings || {}) } };
+  }
+
+  function saveState(storage, state) {
+    try { storage.setItem(KEY, JSON.stringify(state)); } catch { /* 저장 못 해도 게임은 계속 */ }
+  }
+
+  return {
+    toCs, formatTime, diffText, randomTargetCs, bestRecord,
+    defaultState, addRecord, removeRecord, clearRecords, loadState, saveState,
+  };
+});
+
+// 슬레이트 "딱" 감지: 소리가 짧은 순간에 확 커지는지 본다.
+// 오디오 스레드(AudioWorklet)와 테스트(Node) 양쪽에서 그대로 쓴다.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SlateDetector = factory();
+})(globalThis, function () {
+  const N = 128;            // 블록 길이(샘플) ≈ 2.7ms @48k
+  const WARMUP = 8;         // 비교할 과거 블록이 생길 때까지
+  const JUMP = 4;           // 직전 구간보다 4배(12dB) 이상 커져야 함
+  const FLOOR = 1e-3;       // 아주 조용한 바탕에서 4배 기준이 0이 되지 않도록
+  const REFRACTORY_SEC = 0.3;
+
+  function sensitivityToThresholdDb(s) {
+    return -6 - 36 * s;
+  }
+
+  function createOnsetDetector({ sampleRate, sensitivity = 0.5 }) {
+    let thrDb = sensitivityToThresholdDb(sensitivity);
+    let thr = Math.pow(10, thrDb / 20);
+    const refractory = REFRACTORY_SEC * sampleRate;
+
+    let cur = new Float32Array(N), prev = new Float32Array(N);
+    let curStart = 0, prevStart = 0, pos = 0, peak = 0, count = 0;
+    const hist = [];        // 최근 블록 피크들(마지막이 현재 블록)
+    let lastOnset = -Infinity;
+
+    function firstAbove(level) {
+      if (count > 0) for (let i = 0; i < N; i++) if (Math.abs(prev[i]) >= level) return prevStart + i;
+      for (let i = 0; i < N; i++) if (Math.abs(cur[i]) >= level) return curStart + i;
+      return curStart;
+    }
+
+    function endBlock(out) {
+      hist.push(peak);
+      if (hist.length > WARMUP + 1) hist.shift();
+      if (count >= WARMUP) {
+        // hist[0..4] = 8~4블록 전(약 11~22ms 전)
+        let pre = 0;
+        for (let k = 0; k <= 4; k++) pre = Math.max(pre, hist[k]);
+        if (peak >= thr && peak >= JUMP * Math.max(pre, FLOOR) && curStart - lastOnset >= refractory) {
+          lastOnset = firstAbove(0.5 * peak);
+          out.push(lastOnset);
+        }
+      }
+      const t = prev; prev = cur; cur = t;
+      prevStart = curStart;
+      peak = 0; pos = 0; count++;
+    }
+
+    return {
+      process(samples, startFrame) {
+        const out = [];
+        for (let i = 0; i < samples.length; i++) {
+          if (pos === 0) curStart = startFrame + i;
+          const x = samples[i];
+          cur[pos++] = x;
+          const a = x < 0 ? -x : x;
+          if (a > peak) peak = a;
+          if (pos === N) endBlock(out);
+        }
+        return out;
+      },
+      setSensitivity(s) {
+        thrDb = sensitivityToThresholdDb(s);
+        thr = Math.pow(10, thrDb / 20);
+      },
+      thresholdDb() { return thrDb; },
+    };
+  }
+
+  return { createOnsetDetector, sensitivityToThresholdDb };
+});
+
+const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 확 커지는지 본다.\n// 오디오 스레드(AudioWorklet)와 테스트(Node) 양쪽에서 그대로 쓴다.\n(function (root, factory) {\n  if (typeof module === 'object' && module.exports) module.exports = factory();\n  else root.SlateDetector = factory();\n})(globalThis, function () {\n  const N = 128;            // 블록 길이(샘플) ≈ 2.7ms @48k\n  const WARMUP = 8;         // 비교할 과거 블록이 생길 때까지\n  const JUMP = 4;           // 직전 구간보다 4배(12dB) 이상 커져야 함\n  const FLOOR = 1e-3;       // 아주 조용한 바탕에서 4배 기준이 0이 되지 않도록\n  const REFRACTORY_SEC = 0.3;\n\n  function sensitivityToThresholdDb(s) {\n    return -6 - 36 * s;\n  }\n\n  function createOnsetDetector({ sampleRate, sensitivity = 0.5 }) {\n    let thrDb = sensitivityToThresholdDb(sensitivity);\n    let thr = Math.pow(10, thrDb / 20);\n    const refractory = REFRACTORY_SEC * sampleRate;\n\n    let cur = new Float32Array(N), prev = new Float32Array(N);\n    let curStart = 0, prevStart = 0, pos = 0, peak = 0, count = 0;\n    const hist = [];        // 최근 블록 피크들(마지막이 현재 블록)\n    let lastOnset = -Infinity;\n\n    function firstAbove(level) {\n      if (count > 0) for (let i = 0; i < N; i++) if (Math.abs(prev[i]) >= level) return prevStart + i;\n      for (let i = 0; i < N; i++) if (Math.abs(cur[i]) >= level) return curStart + i;\n      return curStart;\n    }\n\n    function endBlock(out) {\n      hist.push(peak);\n      if (hist.length > WARMUP + 1) hist.shift();\n      if (count >= WARMUP) {\n        // hist[0..4] = 8~4블록 전(약 11~22ms 전)\n        let pre = 0;\n        for (let k = 0; k <= 4; k++) pre = Math.max(pre, hist[k]);\n        if (peak >= thr && peak >= JUMP * Math.max(pre, FLOOR) && curStart - lastOnset >= refractory) {\n          lastOnset = firstAbove(0.5 * peak);\n          out.push(lastOnset);\n        }\n      }\n      const t = prev; prev = cur; cur = t;\n      prevStart = curStart;\n      peak = 0; pos = 0; count++;\n    }\n\n    return {\n      process(samples, startFrame) {\n        const out = [];\n        for (let i = 0; i < samples.length; i++) {\n          if (pos === 0) curStart = startFrame + i;\n          const x = samples[i];\n          cur[pos++] = x;\n          const a = x < 0 ? -x : x;\n          if (a > peak) peak = a;\n          if (pos === N) endBlock(out);\n        }\n        return out;\n      },\n      setSensitivity(s) {\n        thrDb = sensitivityToThresholdDb(s);\n        thr = Math.pow(10, thrDb / 20);\n      },\n      thresholdDb() { return thrDb; },\n    };\n  }\n\n  return { createOnsetDetector, sensitivityToThresholdDb };\n});\n\n// 오디오 스레드: 마이크 소리를 받아 감지기에 넣고, \"딱\"과 소리 크기를 페이지에 알린다.\n// 빌드 때 detector.js 뒤에 붙어 Blob URL로 로드된다(SlateDetector가 이미 있음).\nclass SlateDetectorProcessor extends AudioWorkletProcessor {\n  constructor(options) {\n    super();\n    const sens = options && options.processorOptions ? options.processorOptions.sensitivity : 0.5;\n    this.det = globalThis.SlateDetector.createOnsetDetector({ sampleRate, sensitivity: sens });\n    this.peak = 0;\n    this.count = 0;\n    this.every = Math.round(0.05 * sampleRate);\n    this.port.onmessage = e => {\n      if (e.data && e.data.type === 'sens') this.det.setSensitivity(e.data.value);\n    };\n  }\n\n  process(inputs) {\n    const ch = inputs[0] && inputs[0][0];\n    if (!ch) return true;\n    for (const frame of this.det.process(ch, currentFrame)) this.port.postMessage({ type: 'onset', frame });\n    for (let i = 0; i < ch.length; i++) {\n      const a = ch[i] < 0 ? -ch[i] : ch[i];\n      if (a > this.peak) this.peak = a;\n    }\n    this.count += ch.length;\n    if (this.count >= this.every) {\n      const peakDb = this.peak > 0 ? Math.max(-90, 20 * Math.log10(this.peak)) : -90;\n      this.port.postMessage({ type: 'level', peakDb });\n      this.peak = 0;\n      this.count = 0;\n    }\n    return true;\n  }\n}\n\nregisterProcessor('slate-detector', SlateDetectorProcessor);\n";
+// 화면과 진행. 순수 로직은 SlateCore, 소리 감지는 SlateDetector(워크릿 안).
+{
+  const C = globalThis.SlateCore;
+  const $ = id => document.getElementById(id);
+  const body = document.body;
+
+  let store = null;
+  try { store = window.localStorage; } catch { /* 저장 불가 환경 */ }
+  let state = C.loadState(store);
+
+  const D = globalThis.SlateDetector;
+  let phase = 'idle';
+  let startPerf = 0, startCtx = 0, raf = 0, resultCs = 0, runTargetCs = null;
+  let clearTimer = 0, starting = false;
+  let ctx = null, node = null, micPromise = null, latency = 0;
+  const IGNORE_SEC = 0.5;
+
+  const save = () => C.saveState(store, state);
+  const setSettings = patch => { state = { ...state, settings: { ...state.settings, ...patch } }; save(); };
+  const targetText = (cs, mode) => (mode === 'dec' || cs % 100 ? (cs / 100).toFixed(2) : String(cs / 100));
+
+  // ---------- 진행 ----------
+  function setPhase(p) {
+    phase = p;
+    body.dataset.phase = p;
+    render();
+  }
+
+  async function start() {
+    if (phase !== 'idle' || starting) return;
+    starting = true;
+    await ensureMic();
+    starting = false;
+    if (phase !== 'idle') return;
+    runTargetCs = state.settings.targetOn ? state.settings.targetCs : null;
+    startPerf = performance.now();
+    startCtx = ctx ? ctx.currentTime : 0;
+    setPhase('running');
+    tick();
+  }
+
+  // ---------- 마이크 ----------
+  function setMic(m, text) {
+    body.dataset.mic = m;
+    $('mic').textContent = text;
+  }
+
+  // 처음 시작할 때 한 번 마이크를 연다. 실패해도 게임은 수동 정지로 계속.
+  function ensureMic() {
+    if (!micPromise) micPromise = openMic().then(() => true, err => {
+      console.warn('마이크 사용 불가:', err);
+      setMic('fail', '마이크를 쓸 수 없어요 — 정지는 직접 눌러 주세요');
+      return false;
+    });
+    return micPromise;
+  }
+
+  async function openMic() {
+    // 자동 보정(에코 제거·잡음 제거·자동 음량)은 "딱" 소리를 뭉개서 끈다
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    ctx = new AudioContext({ latencyHint: 'interactive' });
+    // file://에서는 Blob URL 워크릿이 막혀서(출처 없음) data: URL로 넣는다
+    await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent(WORKLET_SRC));
+    node = new AudioWorkletNode(ctx, 'slate-detector', {
+      numberOfInputs: 1, numberOfOutputs: 0,
+      processorOptions: { sensitivity: state.settings.sensitivity },
+    });
+    node.port.onmessage = onAudio;
+    ctx.createMediaStreamSource(stream).connect(node);
+    const lat = stream.getAudioTracks()[0]?.getSettings().latency;
+    latency = Number.isFinite(lat) && lat >= 0 && lat <= 0.2 ? lat : 0;
+    await ctx.resume();
+    setMic('on', '듣는 중');
+  }
+
+  function onAudio(e) {
+    const m = e.data;
+    if (m.type === 'level') {
+      $('meter-bar').style.width = meterPct(m.peakDb) + '%';
+    } else if (m.type === 'onset' && phase === 'running') {
+      // 소리가 난 순간(오디오 시계) 기준. 입력 지연만큼 빼 준다.
+      const elapsed = m.frame / ctx.sampleRate - startCtx - latency;
+      if (elapsed < IGNORE_SEC) return;
+      finish(C.toCs(elapsed), 'auto');
+      const st = $('stage');
+      st.classList.remove('flash');
+      void st.offsetWidth;
+      st.classList.add('flash');
+    }
+  }
+
+  const meterPct = db => Math.max(0, Math.min(100, (db + 60) / 60 * 100));
+  function drawThreshold() {
+    $('meter-thr').style.left = meterPct(D.sensitivityToThresholdDb(state.settings.sensitivity)) + '%';
+  }
+
+  function tick() {
+    $('time').textContent = C.formatTime(C.toCs((performance.now() - startPerf) / 1000));
+    raf = requestAnimationFrame(tick);
+  }
+
+  function finish(cs, method) {
+    if (phase !== 'running') return;
+    cancelAnimationFrame(raf);
+    resultCs = cs;
+    state = C.addRecord(state, { cs, targetCs: runTargetCs, method, at: Date.now() });
+    save();
+    setPhase('stopped');
+  }
+
+  const stopManual = () => finish(C.toCs((performance.now() - startPerf) / 1000), 'manual');
+
+  function reset() {
+    if (phase === 'idle') return;
+    cancelAnimationFrame(raf);
+    setPhase('idle');
+  }
+
+  function advance() {
+    if (phase === 'idle') start();
+    else if (phase === 'running') stopManual();
+    else reset();
+  }
+
+  // ---------- 그리기 ----------
+  function render() {
+    const s = state.settings;
+    if (phase === 'idle') $('time').textContent = '00.00';
+    if (phase === 'stopped') $('time').textContent = C.formatTime(resultCs);
+
+    const shownTarget = phase === 'idle' ? (s.targetOn ? s.targetCs : null) : runTargetCs;
+    $('target-show').innerHTML = '';
+    if (shownTarget != null) {
+      const b = document.createElement('b');
+      b.textContent = C.formatTime(shownTarget) + '초';
+      $('target-show').append('목표 ', b);
+    }
+
+    const diff = $('diff');
+    diff.hidden = !(phase === 'stopped' && runTargetCs != null);
+    if (!diff.hidden) {
+      const d = resultCs - runTargetCs;
+      diff.textContent = C.diffText(d);
+      diff.classList.toggle('zero', d === 0);
+    }
+
+    $('start').disabled = phase !== 'idle';
+    $('stop').disabled = phase !== 'running';
+    $('reset').disabled = phase === 'idle';
+    const lock = phase === 'running';
+    for (const el of [$('target-on'), $('target'), $('random'), ...document.querySelectorAll('input[name=mode]')]) el.disabled = lock;
+    $('target').disabled = lock || !s.targetOn;
+    $('random').disabled = lock || !s.targetOn;
+
+    renderRecords();
+  }
+
+  function renderRecords() {
+    const tb = $('records');
+    tb.replaceChildren(...state.records.map(r => {
+      const tr = document.createElement('tr');
+      tr.dataset.n = r.n;
+      const cell = (cls, text) => { const td = document.createElement('td'); td.className = cls; td.textContent = text; tr.append(td); return td; };
+      cell('n', r.n);
+      const t = cell('t', C.formatTime(r.cs));
+      if (r.method === 'manual') { const m = document.createElement('span'); m.className = 'm'; m.textContent = '수동'; t.append(m); }
+      const hasT = Number.isFinite(r.targetCs);
+      cell('tg', hasT ? C.formatTime(r.targetCs) : '');
+      cell('d', hasT ? C.diffText(r.cs - r.targetCs) : '');
+      const td = document.createElement('td');
+      const del = document.createElement('button');
+      del.className = 'del'; del.textContent = '지우기';
+      td.append(del); tr.append(td);
+      return tr;
+    }));
+    $('empty').hidden = state.records.length > 0;
+    const best = C.bestRecord(state.records.filter(r => Number.isFinite(r.targetCs)));
+    $('best').hidden = !best;
+    if (best) $('best').textContent = `최고 기록: ${best.n}번 ${C.formatTime(best.cs)}초 (${C.diffText(best.cs - best.targetCs)})`;
+  }
+
+  // ---------- 입력 ----------
+  const s0 = state.settings;
+  $('target-on').checked = s0.targetOn;
+  $('target').value = targetText(s0.targetCs, s0.randomMode);
+  document.querySelector(`input[name=mode][value=${s0.randomMode === 'dec' ? 'dec' : 'int'}]`).checked = true;
+  $('sens').value = s0.sensitivity;
+
+  const onButton = (id, fn) => $(id).addEventListener('click', e => { e.currentTarget.blur(); fn(); });
+  onButton('start', start);
+  onButton('stop', stopManual);
+  onButton('reset', reset);
+
+  $('target-on').addEventListener('change', e => { setSettings({ targetOn: e.target.checked }); render(); });
+  $('target').addEventListener('change', e => {
+    const v = parseFloat(e.target.value);
+    if (Number.isFinite(v) && v > 0 && v <= 600) setSettings({ targetCs: Math.round(v * 100) });
+    e.target.value = targetText(state.settings.targetCs, state.settings.randomMode);
+    render();
+  });
+  $('random').addEventListener('click', () => {
+    const cs = C.randomTargetCs(state.settings.randomMode);
+    setSettings({ targetCs: cs });
+    $('target').value = targetText(cs, state.settings.randomMode);
+    render();
+  });
+  for (const r of document.querySelectorAll('input[name=mode]')) {
+    r.addEventListener('change', e => {
+      setSettings({ randomMode: e.target.value });
+      $('target').value = targetText(state.settings.targetCs, state.settings.randomMode);
+    });
+  }
+  $('sens').addEventListener('input', e => {
+    setSettings({ sensitivity: Number(e.target.value) });
+    node?.port.postMessage({ type: 'sens', value: state.settings.sensitivity });
+    drawThreshold();
+  });
+  $('stage').addEventListener('animationend', () => $('stage').classList.remove('flash'));
+
+  $('records').addEventListener('click', e => {
+    const b = e.target.closest('.del');
+    if (!b) return;
+    state = C.removeRecord(state, Number(b.closest('tr').dataset.n));
+    save();
+    renderRecords();
+  });
+
+  $('clear').addEventListener('click', e => {
+    const btn = e.currentTarget;
+    if (!btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      btn.textContent = '한 번 더 누르면 모두 지워요';
+      clearTimer = setTimeout(disarm, 3000);
+      return;
+    }
+    disarm();
+    state = C.clearRecords(state);
+    save();
+    renderRecords();
+  });
+  function disarm() {
+    clearTimeout(clearTimer);
+    $('clear').classList.remove('armed');
+    $('clear').textContent = '전체 지우기';
+  }
+
+  $('full').addEventListener('click', e => {
+    e.currentTarget.blur();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', () => {
+    $('full').textContent = document.fullscreenElement ? '전체 화면 끝내기' : '전체 화면';
+  });
+
+  // 스페이스바: 글자 입력칸(목표 시간)에서만 양보. 체크박스·선택·슬라이더·버튼에 포커스가 있어도
+  // 게임을 진행하고, 그 컨트롤은 포커스를 풀어 한 번 더 눌리지 않게 한다. 키 반복은 무시.
+  const typing = t => t instanceof Element &&
+    (t.matches('textarea, select') || (t.matches('input') && !/^(checkbox|radio|range|button)$/.test(t.type)));
+  addEventListener('keydown', e => {
+    if (e.code !== 'Space' || typing(e.target)) return;
+    e.preventDefault();
+    if (e.target instanceof HTMLElement && e.target.matches('input, button')) e.target.blur();
+    if (!e.repeat) advance();
+  });
+  addEventListener('keyup', e => {
+    if (e.code === 'Space' && !typing(e.target)) e.preventDefault();
+  });
+
+  drawThreshold();
+  render();
+}
+
+</script>
+</body>
+</html>
