@@ -80,7 +80,7 @@ describe('manual play (quiet microphone)', () => {
     assert.deepEqual(await H.rows(page), [3, 1]);
     await page.click('#clear');
     assert.deepEqual(await H.rows(page), [3, 1]);
-    assert.match(await page.textContent('#clear'), /한 번 더 누르면 모두 지워요/);
+    assert.match(await page.textContent('#clear'), /한 번 더 눌러 전체 삭제/);
     await page.click('#clear');
     assert.deepEqual(await H.rows(page), []);
     assert.equal(await page.isVisible('#best'), false);
@@ -91,7 +91,7 @@ describe('manual play (quiet microphone)', () => {
     await page.fill('#target', '0.5');
     await page.click('body');
     for (const ms of [150, 500, 950]) await H.playManual(page, ms);
-    assert.match(await page.textContent('#best'), /최고 기록: 2번/);
+    assert.match(await page.textContent('#best'), /최고 기록 2번 · /);
   });
 
   test('records and settings survive reload', async () => {
@@ -104,6 +104,18 @@ describe('manual play (quiet microphone)', () => {
     assert.deepEqual(await H.rows(page), [2, 1]);
     assert.equal(await page.isChecked('#target-on'), false);
     assert.equal(await page.isChecked('input[name=mode][value=dec]'), true);
+  });
+
+  test('ui copy is short and has no polite endings', async () => {
+    page = await H.open(browser);
+    const polite = /(요|니다|세요)[.!?]?(\s|$)/m;
+    assert.doesNotMatch(await page.innerText('body'), polite);
+    assert.equal(await page.textContent('#mic'), '마이크 대기');
+    assert.equal(await page.textContent('#empty'), '기록 없음');
+    await H.playManual(page, 50);
+    assert.equal(await page.textContent('#records [data-n="1"] .del'), '삭제');
+    await page.click('#clear');
+    assert.doesNotMatch(await page.innerText('body'), polite);
   });
 
   test('space in target input does not start', async () => {
@@ -181,7 +193,7 @@ describe('microphone', () => {
   test('meter moves with sound', async () => {
     page = await H.open(browser);
     await page.keyboard.press('Space');
-    await page.waitForFunction(() => document.getElementById('mic').textContent.includes('듣는 중'), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById('mic').textContent.includes('감지 중'), null, { timeout: 5000 });
     await page.waitForFunction(() => parseFloat(getComputedStyle(document.getElementById('meter-bar')).width) > 0, null, { timeout: 5000 });
   });
 });
@@ -199,7 +211,7 @@ describe('microphone denied', () => {
     page = await H.open(browser);
     await page.keyboard.press('Space');
     await H.waitPhase(page, 'running');
-    assert.match(await page.textContent('#mic'), /마이크를 쓸 수 없어요/);
+    assert.match(await page.textContent('#mic'), /마이크 없음 · 수동 정지/);
     await page.keyboard.press('Space');
     await H.waitPhase(page, 'stopped');
     assert.match(await page.textContent('#records [data-n="1"]'), /수동/);

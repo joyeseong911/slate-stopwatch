@@ -83,7 +83,7 @@ td.d{font-weight:700}
 <body data-phase="idle" data-mic="off">
 <header>
   <h1>슬레이트 스톱워치</h1>
-  <div id="mic" role="status">마이크 꺼짐 — 시작하면 켜져요</div>
+  <div id="mic" role="status">마이크 대기</div>
 </header>
 <main>
   <section class="stage" id="stage">
@@ -100,7 +100,7 @@ td.d{font-weight:700}
   </section>
   <aside>
     <div class="card">
-      <h2>게임 설정</h2>
+      <h2>설정</h2>
       <label class="switch"><input type="checkbox" id="target-on"> 목표 시간</label>
       <div class="row">
         <input type="number" id="target" step="0.01" min="0.01" max="600" inputmode="decimal" aria-label="목표 시간(초)"> 초
@@ -113,7 +113,7 @@ td.d{font-weight:700}
       <div class="row" style="margin-top:18px;display:block">
         <div class="sens"><span>둔감</span><input type="range" id="sens" min="0" max="1" step="0.05" aria-label="감지 민감도"><span>민감</span></div>
         <div id="meter" aria-hidden="true"><div id="meter-bar"></div><div id="meter-thr"></div></div>
-        <p class="meter-note">빨간 선을 넘는 "딱" 소리에 멈춰요.</p>
+        <p class="meter-note">빨간 선 넘으면 자동 정지</p>
       </div>
     </div>
     <div class="card">
@@ -125,8 +125,8 @@ td.d{font-weight:700}
           <tbody id="records"></tbody>
         </table>
       </div>
-      <p class="empty" id="empty">아직 기록이 없어요.</p>
-      <button id="clear">전체 지우기</button>
+      <p class="empty" id="empty">기록 없음</p>
+      <button id="clear">전체 삭제</button>
     </div>
   </aside>
 </main>

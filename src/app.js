@@ -49,7 +49,7 @@
   function ensureMic() {
     if (!micPromise) micPromise = openMic().then(() => true, err => {
       console.warn('마이크 사용 불가:', err);
-      setMic('fail', '마이크를 쓸 수 없어요 — 정지는 직접 눌러 주세요');
+      setMic('fail', '마이크 없음 · 수동 정지');
       return false;
     });
     return micPromise;
@@ -72,7 +72,7 @@
     const lat = stream.getAudioTracks()[0]?.getSettings().latency;
     latency = Number.isFinite(lat) && lat >= 0 && lat <= 0.2 ? lat : 0;
     await ctx.resume();
-    setMic('on', '듣는 중');
+    setMic('on', '감지 중');
   }
 
   function onAudio(e) {
@@ -171,14 +171,14 @@
       cell('d', hasT ? C.diffText(r.cs - r.targetCs) : '');
       const td = document.createElement('td');
       const del = document.createElement('button');
-      del.className = 'del'; del.textContent = '지우기';
+      del.className = 'del'; del.textContent = '삭제';
       td.append(del); tr.append(td);
       return tr;
     }));
     $('empty').hidden = state.records.length > 0;
     const best = C.bestRecord(state.records.filter(r => Number.isFinite(r.targetCs)));
     $('best').hidden = !best;
-    if (best) $('best').textContent = `최고 기록: ${best.n}번 ${C.formatTime(best.cs)}초 (${C.diffText(best.cs - best.targetCs)})`;
+    if (best) $('best').textContent = `최고 기록 ${best.n}번 · ${C.formatTime(best.cs)}초 (${C.diffText(best.cs - best.targetCs)})`;
   }
 
   // ---------- 입력 ----------
@@ -231,7 +231,7 @@
     const btn = e.currentTarget;
     if (!btn.classList.contains('armed')) {
       btn.classList.add('armed');
-      btn.textContent = '한 번 더 누르면 모두 지워요';
+      btn.textContent = '한 번 더 눌러 전체 삭제';
       clearTimer = setTimeout(disarm, 3000);
       return;
     }
@@ -243,7 +243,7 @@
   function disarm() {
     clearTimeout(clearTimer);
     $('clear').classList.remove('armed');
-    $('clear').textContent = '전체 지우기';
+    $('clear').textContent = '전체 삭제';
   }
 
   $('full').addEventListener('click', e => {
@@ -252,7 +252,7 @@
     else document.documentElement.requestFullscreen?.().catch(() => {});
   });
   document.addEventListener('fullscreenchange', () => {
-    $('full').textContent = document.fullscreenElement ? '전체 화면 끝내기' : '전체 화면';
+    $('full').textContent = document.fullscreenElement ? '전체 화면 종료' : '전체 화면';
   });
 
   // 스페이스바: 글자 입력칸(목표 시간)에서만 양보. 체크박스·선택·슬라이더·버튼에 포커스가 있어도

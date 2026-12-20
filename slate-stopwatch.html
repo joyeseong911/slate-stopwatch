@@ -83,7 +83,7 @@ td.d{font-weight:700}
 <body data-phase="idle" data-mic="off">
 <header>
   <h1>슬레이트 스톱워치</h1>
-  <div id="mic" role="status">마이크 꺼짐 — 시작하면 켜져요</div>
+  <div id="mic" role="status">마이크 대기</div>
 </header>
 <main>
   <section class="stage" id="stage">
@@ -100,7 +100,7 @@ td.d{font-weight:700}
   </section>
   <aside>
     <div class="card">
-      <h2>게임 설정</h2>
+      <h2>설정</h2>
       <label class="switch"><input type="checkbox" id="target-on"> 목표 시간</label>
       <div class="row">
         <input type="number" id="target" step="0.01" min="0.01" max="600" inputmode="decimal" aria-label="목표 시간(초)"> 초
@@ -113,7 +113,7 @@ td.d{font-weight:700}
       <div class="row" style="margin-top:18px;display:block">
         <div class="sens"><span>둔감</span><input type="range" id="sens" min="0" max="1" step="0.05" aria-label="감지 민감도"><span>민감</span></div>
         <div id="meter" aria-hidden="true"><div id="meter-bar"></div><div id="meter-thr"></div></div>
-        <p class="meter-note">빨간 선을 넘는 "딱" 소리에 멈춰요.</p>
+        <p class="meter-note">빨간 선 넘으면 자동 정지</p>
       </div>
     </div>
     <div class="card">
@@ -125,8 +125,8 @@ td.d{font-weight:700}
           <tbody id="records"></tbody>
         </table>
       </div>
-      <p class="empty" id="empty">아직 기록이 없어요.</p>
-      <button id="clear">전체 지우기</button>
+      <p class="empty" id="empty">기록 없음</p>
+      <button id="clear">전체 삭제</button>
     </div>
   </aside>
 </main>
@@ -344,7 +344,7 @@ const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 
   function ensureMic() {
     if (!micPromise) micPromise = openMic().then(() => true, err => {
       console.warn('마이크 사용 불가:', err);
-      setMic('fail', '마이크를 쓸 수 없어요 — 정지는 직접 눌러 주세요');
+      setMic('fail', '마이크 없음 · 수동 정지');
       return false;
     });
     return micPromise;
@@ -367,7 +367,7 @@ const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 
     const lat = stream.getAudioTracks()[0]?.getSettings().latency;
     latency = Number.isFinite(lat) && lat >= 0 && lat <= 0.2 ? lat : 0;
     await ctx.resume();
-    setMic('on', '듣는 중');
+    setMic('on', '감지 중');
   }
 
   function onAudio(e) {
@@ -466,14 +466,14 @@ const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 
       cell('d', hasT ? C.diffText(r.cs - r.targetCs) : '');
       const td = document.createElement('td');
       const del = document.createElement('button');
-      del.className = 'del'; del.textContent = '지우기';
+      del.className = 'del'; del.textContent = '삭제';
       td.append(del); tr.append(td);
       return tr;
     }));
     $('empty').hidden = state.records.length > 0;
     const best = C.bestRecord(state.records.filter(r => Number.isFinite(r.targetCs)));
     $('best').hidden = !best;
-    if (best) $('best').textContent = `최고 기록: ${best.n}번 ${C.formatTime(best.cs)}초 (${C.diffText(best.cs - best.targetCs)})`;
+    if (best) $('best').textContent = `최고 기록 ${best.n}번 · ${C.formatTime(best.cs)}초 (${C.diffText(best.cs - best.targetCs)})`;
   }
 
   // ---------- 입력 ----------
@@ -526,7 +526,7 @@ const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 
     const btn = e.currentTarget;
     if (!btn.classList.contains('armed')) {
       btn.classList.add('armed');
-      btn.textContent = '한 번 더 누르면 모두 지워요';
+      btn.textContent = '한 번 더 눌러 전체 삭제';
       clearTimer = setTimeout(disarm, 3000);
       return;
     }
@@ -538,7 +538,7 @@ const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 
   function disarm() {
     clearTimeout(clearTimer);
     $('clear').classList.remove('armed');
-    $('clear').textContent = '전체 지우기';
+    $('clear').textContent = '전체 삭제';
   }
 
   $('full').addEventListener('click', e => {
@@ -547,7 +547,7 @@ const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 
     else document.documentElement.requestFullscreen?.().catch(() => {});
   });
   document.addEventListener('fullscreenchange', () => {
-    $('full').textContent = document.fullscreenElement ? '전체 화면 끝내기' : '전체 화면';
+    $('full').textContent = document.fullscreenElement ? '전체 화면 종료' : '전체 화면';
   });
 
   // 스페이스바: 글자 입력칸(목표 시간)에서만 양보. 체크박스·선택·슬라이더·버튼에 포커스가 있어도
