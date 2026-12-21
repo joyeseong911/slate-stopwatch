@@ -212,7 +212,7 @@
 
   function renderRecords() {
     const tb = $('records');
-    tb.replaceChildren(...state.records.map(r => {
+    tb.replaceChildren(...C.sortRecords(state.records, state.settings.sortMode).map(r => {
       const tr = document.createElement('tr');
       tr.dataset.n = r.n;
       const cell = (cls, text) => { const td = document.createElement('td'); td.className = cls; td.textContent = text; tr.append(td); return td; };
@@ -240,6 +240,10 @@
   $('target').value = targetText(s0.targetCs, s0.randomMode);
   document.querySelector(`input[name=mode][value=${s0.randomMode === 'dec' ? 'dec' : 'int'}]`).checked = true;
   $('sens').value = s0.sensitivity;
+  document.querySelector(`input[name=sort][value=${s0.sortMode === 'accuracy' ? 'accuracy' : 'recent'}]`).checked = true;
+  for (const r of document.querySelectorAll('input[name=sort]')) {
+    r.addEventListener('change', e => { setSettings({ sortMode: e.target.value }); renderRecords(); });
+  }
 
   const onButton = (id, fn) => $(id).addEventListener('click', e => { e.currentTarget.blur(); fn(); });
   onButton('start', start);

@@ -153,6 +153,28 @@ describe('manual play (quiet microphone)', () => {
     assert.equal(await page.locator('#confetti').count(), 0);
   });
 
+  test('records sort by newest or accuracy, choice remembered', async () => {
+    page = await H.openPaused(browser);
+    await page.fill('#target', '0.5');
+    await page.click('h1');
+    for (const ms of [300, 500, 1100]) {           // 차이 -0.20, ±0.00, +0.60
+      await H.stopAfter(page, ms);
+      await page.keyboard.press('Space');
+      await H.waitPhase(page, 'idle');
+    }
+    assert.equal(await page.isChecked('input[name=sort][value=recent]'), true);
+    assert.deepEqual(await H.rows(page), [3, 2, 1]);
+    await page.check('input[name=sort][value=accuracy]');
+    assert.deepEqual(await H.rows(page), [2, 1, 3]);
+    await page.click('#records [data-n="1"] .del');
+    assert.deepEqual(await H.rows(page), [2, 3]);
+    await page.reload();
+    assert.equal(await page.isChecked('input[name=sort][value=accuracy]'), true);
+    assert.deepEqual(await H.rows(page), [2, 3]);
+    await page.check('input[name=sort][value=recent]');
+    assert.deepEqual(await H.rows(page), [3, 2]);
+  });
+
   test('space in target input does not start', async () => {
     page = await H.open(browser);
     await page.focus('#target');

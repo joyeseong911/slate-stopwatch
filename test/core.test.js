@@ -83,6 +83,25 @@ test('bestRecord finds the closest to target, earlier wins ties', () => {
   assert.equal(C.bestRecord([]), null);
 });
 
+test('sortRecords: recent is newest first', () => {
+  const recs = [{ n: 1, cs: 900, targetCs: 1000 }, { n: 3, cs: 990, targetCs: 1000 }, { n: 2, cs: 1000, targetCs: 1000 }];
+  assert.deepEqual(C.sortRecords(recs, 'recent').map(r => r.n), [3, 2, 1]);
+});
+
+test('sortRecords: accuracy is closest first, earlier wins ties, no-target last', () => {
+  const recs = [
+    { n: 6, cs: 500, targetCs: null },
+    { n: 5, cs: 1002, targetCs: 1000 },
+    { n: 4, cs: 300, targetCs: null },
+    { n: 3, cs: 1040, targetCs: 1000 },
+    { n: 2, cs: 998, targetCs: 1000 },
+    { n: 1, cs: 1000, targetCs: 1000 },
+  ];
+  const before = recs.map(r => r.n);
+  assert.deepEqual(C.sortRecords(recs, 'accuracy').map(r => r.n), [1, 2, 5, 3, 6, 4]);
+  assert.deepEqual(recs.map(r => r.n), before);
+});
+
 function memStorage(init) {
   const m = new Map(init ? Object.entries(init) : []);
   return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
@@ -104,6 +123,7 @@ test('loadState fills missing settings with defaults', () => {
   assert.equal(s.settings.targetCs, 1000);
   assert.equal(s.settings.randomMode, 'int');
   assert.equal(s.settings.sensitivity, 0.5);
+  assert.equal(s.settings.sortMode, 'recent');
   assert.deepEqual(s.records, []);
   assert.equal(s.nextN, 1);
 });

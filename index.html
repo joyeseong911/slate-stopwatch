@@ -52,6 +52,9 @@ body[data-phase=stopped] #time{color:var(--ok)}
 aside{display:flex;flex-direction:column;gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .card h2{margin:0 0 12px;font-size:17px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.card-head h2{margin:0}
+.seg-sm label{min-height:40px;padding:0 12px;font-size:14px}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .switch{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
 .switch input{width:22px;height:22px;accent-color:var(--accent)}
@@ -122,7 +125,13 @@ td.d{font-weight:700}
       </div>
     </div>
     <div class="card">
-      <h2>기록</h2>
+      <div class="card-head">
+        <h2>기록</h2>
+        <div class="seg seg-sm" role="radiogroup" aria-label="기록 정렬">
+          <label><input type="radio" name="sort" value="recent">최신순</label>
+          <label><input type="radio" name="sort" value="accuracy">정확도순</label>
+        </div>
+      </div>
       <p id="best" hidden></p>
       <div class="scroll">
         <table>
@@ -180,11 +189,23 @@ td.d{font-weight:700}
     return best;
   }
 
+  // recent: 최신순. accuracy: 목표와의 차이가 작은 순(동률이면 먼저 한 사람), 목표 없는 기록은 맨 뒤 최신순.
+  function sortRecords(records, mode) {
+    const out = records.slice();
+    if (mode !== 'accuracy') return out.sort((a, b) => b.n - a.n);
+    const err = r => (Number.isFinite(r.targetCs) ? Math.abs(r.cs - r.targetCs) : Infinity);
+    return out.sort((a, b) => {
+      const ea = err(a), eb = err(b);
+      if (ea !== eb) return ea - eb;
+      return ea === Infinity ? b.n - a.n : a.n - b.n;
+    });
+  }
+
   function defaultState() {
     return {
       records: [],
       nextN: 1,
-      settings: { targetOn: true, targetCs: 1000, randomMode: 'int', sensitivity: 0.5 },
+      settings: { targetOn: true, targetCs: 1000, randomMode: 'int', sensitivity: 0.5, sortMode: 'recent' },
     };
   }
 
@@ -219,7 +240,7 @@ td.d{font-weight:700}
   }
 
   return {
-    toCs, formatTime, diffText, randomTargetCs, bestRecord,
+    toCs, formatTime, diffText, randomTargetCs, bestRecord, sortRecords,
     defaultState, addRecord, removeRecord, clearRecords, loadState, saveState,
   };
 });
@@ -512,7 +533,7 @@ const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 
 
   function renderRecords() {
     const tb = $('records');
-    tb.replaceChildren(...state.records.map(r => {
+    tb.replaceChildren(...C.sortRecords(state.records, state.settings.sortMode).map(r => {
       const tr = document.createElement('tr');
       tr.dataset.n = r.n;
       const cell = (cls, text) => { const td = document.createElement('td'); td.className = cls; td.textContent = text; tr.append(td); return td; };
@@ -540,6 +561,10 @@ const WORKLET_SRC = "// 슬레이트 \"딱\" 감지: 소리가 짧은 순간에 
   $('target').value = targetText(s0.targetCs, s0.randomMode);
   document.querySelector(`input[name=mode][value=${s0.randomMode === 'dec' ? 'dec' : 'int'}]`).checked = true;
   $('sens').value = s0.sensitivity;
+  document.querySelector(`input[name=sort][value=${s0.sortMode === 'accuracy' ? 'accuracy' : 'recent'}]`).checked = true;
+  for (const r of document.querySelectorAll('input[name=sort]')) {
+    r.addEventListener('change', e => { setSettings({ sortMode: e.target.value }); renderRecords(); });
+  }
 
   const onButton = (id, fn) => $(id).addEventListener('click', e => { e.currentTarget.blur(); fn(); });
   onButton('start', start);

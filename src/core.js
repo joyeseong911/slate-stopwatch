@@ -42,11 +42,23 @@
     return best;
   }
 
+  // recent: 최신순. accuracy: 목표와의 차이가 작은 순(동률이면 먼저 한 사람), 목표 없는 기록은 맨 뒤 최신순.
+  function sortRecords(records, mode) {
+    const out = records.slice();
+    if (mode !== 'accuracy') return out.sort((a, b) => b.n - a.n);
+    const err = r => (Number.isFinite(r.targetCs) ? Math.abs(r.cs - r.targetCs) : Infinity);
+    return out.sort((a, b) => {
+      const ea = err(a), eb = err(b);
+      if (ea !== eb) return ea - eb;
+      return ea === Infinity ? b.n - a.n : a.n - b.n;
+    });
+  }
+
   function defaultState() {
     return {
       records: [],
       nextN: 1,
-      settings: { targetOn: true, targetCs: 1000, randomMode: 'int', sensitivity: 0.5 },
+      settings: { targetOn: true, targetCs: 1000, randomMode: 'int', sensitivity: 0.5, sortMode: 'recent' },
     };
   }
 
@@ -81,7 +93,7 @@
   }
 
   return {
-    toCs, formatTime, diffText, randomTargetCs, bestRecord,
+    toCs, formatTime, diffText, randomTargetCs, bestRecord, sortRecords,
     defaultState, addRecord, removeRecord, clearRecords, loadState, saveState,
   };
 });

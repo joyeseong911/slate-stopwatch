@@ -52,6 +52,9 @@ body[data-phase=stopped] #time{color:var(--ok)}
 aside{display:flex;flex-direction:column;gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .card h2{margin:0 0 12px;font-size:17px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.card-head h2{margin:0}
+.seg-sm label{min-height:40px;padding:0 12px;font-size:14px}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .switch{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
 .switch input{width:22px;height:22px;accent-color:var(--accent)}
@@ -122,7 +125,13 @@ td.d{font-weight:700}
       </div>
     </div>
     <div class="card">
-      <h2>기록</h2>
+      <div class="card-head">
+        <h2>기록</h2>
+        <div class="seg seg-sm" role="radiogroup" aria-label="기록 정렬">
+          <label><input type="radio" name="sort" value="recent">최신순</label>
+          <label><input type="radio" name="sort" value="accuracy">정확도순</label>
+        </div>
+      </div>
       <p id="best" hidden></p>
       <div class="scroll">
         <table>
