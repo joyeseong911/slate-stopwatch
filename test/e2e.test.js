@@ -118,6 +118,41 @@ describe('manual play (quiet microphone)', () => {
     assert.doesNotMatch(await page.innerText('body'), polite);
   });
 
+  test('exact hit celebrates', async () => {
+    page = await H.openPaused(browser);
+    await page.fill('#target', '1');
+    await page.click('h1');
+    await H.stopAfter(page, 1000);
+    assert.equal(await page.textContent('#diff'), '\u00b10.00');
+    assert.equal(await page.isVisible('#perfect'), true);
+    assert.equal(await page.textContent('#perfect'), '완벽');
+    assert.equal(await page.locator('#confetti').count(), 1);
+    await page.clock.runFor(4000);
+    assert.equal(await page.locator('#confetti').count(), 0);
+    await page.keyboard.press('Space');
+    await H.waitPhase(page, 'idle');
+    assert.equal(await page.isVisible('#perfect'), false);
+  });
+
+  test('off by 0.01 does not celebrate', async () => {
+    page = await H.openPaused(browser);
+    await page.fill('#target', '1');
+    await page.click('h1');
+    await H.stopAfter(page, 1010);
+    assert.equal(await page.textContent('#diff'), '+0.01');
+    assert.equal(await page.isVisible('#perfect'), false);
+    assert.equal(await page.locator('#confetti').count(), 0);
+  });
+
+  test('reduced motion: badge without confetti', async () => {
+    page = await H.openPaused(browser, { reducedMotion: 'reduce' });
+    await page.fill('#target', '1');
+    await page.click('h1');
+    await H.stopAfter(page, 1000);
+    assert.equal(await page.isVisible('#perfect'), true);
+    assert.equal(await page.locator('#confetti').count(), 0);
+  });
+
   test('space in target input does not start', async () => {
     page = await H.open(browser);
     await page.focus('#target');

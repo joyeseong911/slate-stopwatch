@@ -108,6 +108,55 @@
     state = C.addRecord(state, { cs, targetCs: runTargetCs, method, at: Date.now() });
     save();
     setPhase('stopped');
+    if (isPerfect()) celebrate();
+  }
+
+  // ---------- 오차 0.00초 축하 ----------
+  const isPerfect = () => phase === 'stopped' && runTargetCs != null && resultCs === runTargetCs;
+  let confettiRaf = 0;
+
+  function celebrate() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    stopConfetti();
+    const cv = document.createElement('canvas');
+    cv.id = 'confetti';
+    const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    body.append(cv);
+    const g = cv.getContext('2d');
+    g.scale(dpr, dpr);
+    const r = $('time').getBoundingClientRect();
+    const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+    const colors = ['#ffd23f', '#ff4a3a', '#f4f3ee', '#4fc1c6'];
+    const parts = Array.from({ length: 180 }, (_, i) => {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.15, v = 9 + Math.random() * 12;
+      return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 6, h: 10 + Math.random() * 8,
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.35, c: colors[i % colors.length] };
+    });
+    const DUR = 3200;
+    let t0 = null, last = null;
+    const frame = ts => {
+      if (t0 === null) t0 = last = ts;
+      const t = ts - t0, k = Math.min(ts - last, 50) / 16.7;
+      last = ts;
+      if (t > DUR) return stopConfetti();
+      g.clearRect(0, 0, W, H);
+      g.globalAlpha = t > DUR - 800 ? (DUR - t) / 800 : 1;
+      for (const p of parts) {
+        p.vy += 0.35 * k; p.vx *= 0.985 ** k; p.vy *= 0.985 ** k;
+        p.x += p.vx * k; p.y += p.vy * k; p.rot += p.vr * k;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c;
+        g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.rot * 2)) + 1);
+        g.restore();
+      }
+      confettiRaf = requestAnimationFrame(frame);
+    };
+    confettiRaf = requestAnimationFrame(frame);
+  }
+
+  function stopConfetti() {
+    cancelAnimationFrame(confettiRaf);
+    $('confetti')?.remove();
   }
 
   const stopManual = () => finish(C.toCs((performance.now() - startPerf) / 1000), 'manual');
@@ -115,6 +164,7 @@
   function reset() {
     if (phase === 'idle') return;
     cancelAnimationFrame(raf);
+    stopConfetti();
     setPhase('idle');
   }
 
@@ -145,6 +195,9 @@
       diff.textContent = C.diffText(d);
       diff.classList.toggle('zero', d === 0);
     }
+
+    $('perfect').hidden = !isPerfect();
+    $('stage').classList.toggle('perfect', isPerfect());
 
     $('start').disabled = phase !== 'idle';
     $('stop').disabled = phase !== 'running';

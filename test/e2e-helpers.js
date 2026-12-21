@@ -36,6 +36,27 @@ async function open(browser, viewport = { width: 1280, height: 720 }) {
   return page;
 }
 
+// 시계를 멈춘 채로 연다: page.clock.runFor(ms)로 정확히 ms만큼만 시간이 흐름
+async function openPaused(browser, { reducedMotion = 'no-preference' } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', e => page.errors.push(e));
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00') });
+  await page.goto(PAGE);
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:10'));
+  return page;
+}
+
+// 시작 → 정확히 ms 뒤 정지
+async function stopAfter(page, ms) {
+  await page.keyboard.press('Space');
+  await waitPhase(page, 'running');
+  await page.clock.runFor(ms);
+  await page.keyboard.press('Space');
+  await waitPhase(page, 'stopped');
+}
+
 const phase = page => page.getAttribute('body', 'data-phase');
 const waitPhase = (page, p, timeout = 5000) => page.waitForSelector(`body[data-phase="${p}"]`, { timeout });
 const rows = page => page.$$eval('#records [data-n]', els => els.map(e => Number(e.dataset.n)));
@@ -51,4 +72,4 @@ async function playManual(page, ms) {
   await waitPhase(page, 'idle');
 }
 
-module.exports = { writeWav, launch, open, phase, waitPhase, rows, playManual };
+module.exports = { writeWav, launch, open, openPaused, stopAfter, phase, waitPhase, rows, playManual };
