@@ -14,6 +14,7 @@
   let clearTimer = 0, starting = false;
   let ctx = null, node = null, micPromise = null, latency = 0;
   const IGNORE_SEC = 0.5;
+  const PRESET_CS = 1224; // 12.24초 바로 고르기
 
   const save = () => C.saveState(store, state);
   const setSettings = patch => { state = { ...state, settings: { ...state.settings, ...patch } }; save(); };
@@ -206,6 +207,7 @@
     for (const el of [$('target-on'), $('target'), $('random'), ...document.querySelectorAll('input[name=mode]')]) el.disabled = lock;
     $('target').disabled = lock || !s.targetOn;
     $('random').disabled = lock || !s.targetOn;
+    $('preset').disabled = lock || !s.targetOn;
 
     renderRecords();
   }
@@ -261,6 +263,11 @@
     const cs = C.randomTargetCs(state.settings.randomMode);
     setSettings({ targetCs: cs });
     $('target').value = targetText(cs, state.settings.randomMode);
+    render();
+  });
+  $('preset').addEventListener('click', () => {
+    setSettings({ targetCs: PRESET_CS });
+    $('target').value = targetText(PRESET_CS, state.settings.randomMode);
     render();
   });
   for (const r of document.querySelectorAll('input[name=mode]')) {

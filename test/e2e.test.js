@@ -175,6 +175,24 @@ describe('manual play (quiet microphone)', () => {
     assert.deepEqual(await H.rows(page), [3, 2]);
   });
 
+  test('12.24 button sets the target in one tap', async () => {
+    page = await H.open(browser);
+    await page.click('#preset');
+    assert.equal(await page.inputValue('#target'), '12.24');
+    assert.equal(await page.textContent('#target-show'), '목표 12.24초');
+    await page.reload();
+    assert.equal(await page.inputValue('#target'), '12.24');
+    await page.keyboard.press('Space');
+    await H.waitPhase(page, 'running');
+    assert.equal(await page.isDisabled('#preset'), true);
+    await page.keyboard.press('Space');
+    await H.waitPhase(page, 'stopped');
+    await page.keyboard.press('Space');
+    await H.waitPhase(page, 'idle');
+    await page.uncheck('#target-on');
+    assert.equal(await page.isDisabled('#preset'), true);
+  });
+
   test('space in target input does not start', async () => {
     page = await H.open(browser);
     await page.focus('#target');
